@@ -390,7 +390,7 @@ def run_neuralese(
     message = (message or "").strip()
     agent_b_prompt = (agent_b_prompt or "").strip() or "Repeat the exact message back to me:"
     if not message:
-        return "Enter a message first.", "", None, None, []
+        return "Enter a message first.", "", gr.update(value=None, interactive=False), None, []
 
     channel = get_channel()
     if mode == "1 word (normal text)":
@@ -408,10 +408,11 @@ def run_neuralese(
         temperature=float(temperature),
     )
 
+    json_path = _save_numbers_json(res)
     return (
         res.decoded_output,
         _format_wire_preview(res),
-        _save_numbers_json(res),
+        gr.update(value=json_path, interactive=True),
         _plot_neuralese(res),
         _build_packets_table(res),
     )
@@ -432,6 +433,10 @@ CUSTOM_CSS = """
     --block-border-width: 0px !important;
     --block-shadow: none !important;
     --block-radius: 14px !important;
+    --block-label-background-fill: transparent !important;
+    --block-label-border-width: 0px !important;
+    --block-label-text-color: #dce1fb !important;
+    --block-title-text-color: #dce1fb !important;
     --panel-background-fill: #151b2d !important;
     --panel-border-width: 0px !important;
     --input-background-fill: #2e3447 !important;
@@ -440,10 +445,18 @@ CUSTOM_CSS = """
     --input-shadow-focus: 0 0 0 2px rgba(69, 225, 128, 0.30) !important;
     --body-text-color: #bbcbbb !important;
     --body-text-color-subdued: #8f9f94 !important;
-    --block-label-text-color: #dce1fb !important;
-    --block-title-text-color: #dce1fb !important;
     --color-accent: #45e180 !important;
-    --border-color-primary: rgba(187, 203, 187, 0.15) !important;
+    --border-color-primary: rgba(187, 203, 187, 0.12) !important;
+    --table-even-background-fill: #151b2d !important;
+    --table-odd-background-fill: #1c2337 !important;
+    --table-row-focus: #23293c !important;
+    --table-border-color: transparent !important;
+    --table-radius: 12px !important;
+    --neutral-950: #0c1324 !important;
+    --neutral-900: #151b2d !important;
+    --neutral-800: #1c2337 !important;
+    --neutral-700: #23293c !important;
+    --neutral-600: #2e3447 !important;
     --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
 }
 
@@ -454,28 +467,31 @@ body, .gradio-container {
 }
 
 .gradio-container {
-    max-width: 1120px !important;
-    padding: 36px 28px 64px !important;
+    max-width: 1080px !important;
+    padding: 40px 28px 64px !important;
 }
 
 .hero-block {
-    padding: 8px 48px 20px 12px !important;
+    padding: 0 64px 20px 8px !important;
     background: transparent !important;
+    box-shadow: none !important;
 }
 
 .hero-block h1 {
     font-family: 'Space Grotesk', sans-serif !important;
-    font-size: 2.5rem !important;
+    font-size: 2.75rem !important;
     font-weight: 700 !important;
-    letter-spacing: -0.03em !important;
+    letter-spacing: -0.035em !important;
     color: #dce1fb !important;
-    margin-bottom: 0.4rem !important;
+    margin-bottom: 0.45rem !important;
+    line-height: 1.1 !important;
 }
 
 .hero-block p {
     color: #bbcbbb !important;
     font-size: 1.02rem !important;
-    max-width: 640px !important;
+    line-height: 1.55 !important;
+    max-width: 580px !important;
 }
 
 .surface-panel {
@@ -483,14 +499,29 @@ body, .gradio-container {
     border-radius: 16px !important;
     padding: 24px !important;
     border: none !important;
+    gap: 16px !important;
 }
 
-.luminous-tray, .luminous-tray textarea {
+.luminous-tray {
     background: #23293c !important;
-    border: none !important;
     border-radius: 14px !important;
+    padding: 16px !important;
+    box-shadow: inset 0 1px 0 rgba(69, 225, 128, 0.28), inset 0 22px 40px -22px rgba(69, 225, 128, 0.16) !important;
+}
+
+.luminous-tray textarea {
+    background: transparent !important;
     color: #dce1fb !important;
-    box-shadow: inset 0 1px 0 rgba(69, 225, 128, 0.25), inset 0 20px 36px -20px rgba(69, 225, 128, 0.14) !important;
+    font-size: 1.05rem !important;
+    font-weight: 500 !important;
+    box-shadow: none !important;
+    padding: 4px 0 !important;
+}
+
+.wire-box textarea {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    font-size: 0.85rem !important;
+    color: #bbcbbb !important;
 }
 
 button.primary {
@@ -498,22 +529,32 @@ button.primary {
     color: #052110 !important;
     font-family: 'Space Grotesk', sans-serif !important;
     font-weight: 600 !important;
+    font-size: 0.98rem !important;
+    padding: 12px 20px !important;
     border: none !important;
     border-radius: 0.75rem !important;
-    box-shadow: 0 20px 40px rgba(0, 191, 99, 0.14) !important;
+    box-shadow: 0 16px 36px rgba(0, 191, 99, 0.18) !important;
     transition: transform 0.15s ease, box-shadow 0.15s ease !important;
 }
 
 button.primary:hover {
     transform: translateY(-1px) !important;
-    box-shadow: 0 24px 44px rgba(0, 191, 99, 0.22) !important;
+    box-shadow: 0 20px 42px rgba(0, 191, 99, 0.28) !important;
 }
 
-button.secondary {
-    background: transparent !important;
-    border: 1px solid rgba(187, 203, 187, 0.20) !important;
+button.secondary, .download-btn {
+    background: rgba(35, 41, 60, 0.65) !important;
+    border: 1px solid rgba(187, 203, 187, 0.18) !important;
     color: #45e180 !important;
+    font-family: 'Space Grotesk', sans-serif !important;
+    font-weight: 500 !important;
     border-radius: 0.75rem !important;
+    transition: background 0.15s ease, border-color 0.15s ease !important;
+}
+
+button.secondary:hover, .download-btn:hover {
+    background: #23293c !important;
+    border-color: rgba(69, 225, 128, 0.45) !important;
 }
 
 textarea, input[type="text"] {
@@ -530,39 +571,76 @@ textarea:focus, input[type="text"]:focus {
 }
 
 .accordion {
-    background: #151b2d !important;
-    border: 1px solid rgba(187, 203, 187, 0.12) !important;
+    background: #1c2337 !important;
+    border: none !important;
     border-radius: 12px !important;
 }
 
-table, .table-wrap {
-    background: #151b2d !important;
+/* Remove muddy black backgrounds from Examples & Dataframe tables */
+table, .table-wrap, .gallery, .samples-table, .dataframe {
+    background: transparent !important;
     border: none !important;
-    border-radius: 14px !important;
+    border-radius: 12px !important;
 }
 
-table tr {
-    border: none !important;
+table {
+    border-collapse: separate !important;
+    border-spacing: 0 6px !important;
 }
 
-table tr:nth-child(even) {
-    background: #0f1628 !important;
-}
-
-table th {
+table thead th {
     font-family: 'Space Grotesk', sans-serif !important;
-    color: #dce1fb !important;
-    background: #23293c !important;
+    font-weight: 600 !important;
+    font-size: 0.82rem !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.04em !important;
+    color: #8f9f94 !important;
+    background: transparent !important;
     border: none !important;
+    padding: 6px 12px !important;
 }
 
-table td {
-    color: #bbcbbb !important;
+table tbody tr {
+    background: #1c2337 !important;
     border: none !important;
+    transition: background 0.15s ease !important;
+}
+
+table tbody tr:nth-child(even) {
+    background: #23293c !important;
+}
+
+table tbody tr:hover {
+    background: #2e3447 !important;
+}
+
+table tbody td {
+    color: #dce1fb !important;
+    border: none !important;
+    padding: 10px 12px !important;
+    font-size: 0.88rem !important;
+}
+
+table tbody td:first-child {
+    border-radius: 10px 0 0 10px !important;
+}
+
+table tbody td:last-child {
+    border-radius: 0 10px 10px 0 !important;
+}
+
+/* Clean up floating label pills on Plot & Dataframe */
+.block label > span, .block > .label-wrap {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: #dce1fb !important;
+    font-family: 'Space Grotesk', sans-serif !important;
+    font-weight: 500 !important;
 }
 
 footer {
-    opacity: 0.45 !important;
+    opacity: 0.4 !important;
 }
 """
 
@@ -575,7 +653,7 @@ with gr.Blocks(title="Neuralese Demo") as demo:
         elem_classes=["hero-block"],
     )
 
-    with gr.Row():
+    with gr.Row(equal_height=True):
         with gr.Column(scale=1, elem_classes=["surface-panel"]):
             msg_in = gr.Textbox(
                 label="Message for Agent A to send",
@@ -646,19 +724,23 @@ with gr.Blocks(title="Neuralese Demo") as demo:
             )
             wire_out = gr.Textbox(
                 label="What actually passed between Agent A and Agent B",
-                lines=5,
+                lines=6,
                 interactive=False,
+                elem_classes=["wire-box"],
             )
-            download_out = gr.File(
+            download_out = gr.DownloadButton(
                 label="Download all sent numbers (.json)",
+                variant="secondary",
                 interactive=False,
+                elem_classes=["download-btn"],
             )
 
-    packet_plot = gr.Plot(label="What was mixed into each step", elem_classes=["surface-panel"])
-    packets_table = gr.Dataframe(
-        headers=["Step", "Words mixed together"],
-        interactive=False,
-    )
+    with gr.Column(elem_classes=["surface-panel"]):
+        packet_plot = gr.Plot(label="What was mixed into each step")
+        packets_table = gr.Dataframe(
+            headers=["Step", "Words mixed together"],
+            interactive=False,
+        )
 
     run_btn.click(
         fn=run_neuralese,
