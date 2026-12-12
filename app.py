@@ -648,7 +648,7 @@ with gr.Blocks(title="Neuralese Demo") as demo:
     gr.Markdown(
         """
         # Neuralese Demo
-        Agent A sends a message to Agent B using raw lists of numbers instead of words. No text is sent between them.
+        Agent A sends a message to Agent B using raw lists of numbers instead of words. No text is sent between them. [Read the blog post](https://blog.veerbajaj.com/blog/neuralese).
         """,
         elem_classes=["hero-block"],
     )
