@@ -326,22 +326,25 @@ def _build_packets_table(result: TransmissionResult) -> List[List[str]]:
 
 
 def _plot_neuralese(result: TransmissionResult):
-    """Show the top-3 word pieces mixed into each step."""
+    """Show the top-3 word pieces mixed into each step, styled for veerbajaj.com."""
     fig, ax = plt.subplots(figsize=(9, 3.4), dpi=120)
+    fig.patch.set_facecolor("#151b2d")
+    ax.set_facecolor("#151b2d")
     steps = [p.step + 1 for p in result.packets]
 
     p1 = [p.top_tokens[0][2] * 100 if len(p.top_tokens) > 0 else 0.0 for p in result.packets]
     p2 = [p.top_tokens[1][2] * 100 if len(p.top_tokens) > 1 else 0.0 for p in result.packets]
     p3 = [p.top_tokens[2][2] * 100 if len(p.top_tokens) > 2 else 0.0 for p in result.packets]
 
-    ax.bar(steps, p1, label="1st choice", color="#2563eb")
-    ax.bar(steps, p2, bottom=p1, label="2nd choice", color="#60a5fa")
+    ax.bar(steps, p1, label="1st choice", color="#45e180", edgecolor="none")
+    ax.bar(steps, p2, bottom=p1, label="2nd choice", color="#00bf63", edgecolor="none")
     ax.bar(
         steps,
         p3,
         bottom=[a + b for a, b in zip(p1, p2)],
         label="3rd choice",
-        color="#bfdbfe",
+        color="#2e3447",
+        edgecolor="none",
     )
 
     for step, pkt, h1 in zip(steps, result.packets, p1):
@@ -354,18 +357,22 @@ def _plot_neuralese(result: TransmissionResult):
                 ha="center",
                 va="center",
                 fontsize=8,
-                color="white" if h1 > 22 else "#1e3a8a",
+                color="#052110" if h1 > 22 else "#dce1fb",
                 fontweight="bold",
                 rotation=90 if len(steps) > 10 else 0,
             )
 
     ax.set_ylim(0, 105)
     ax.set_xticks(steps)
-    ax.set_xlabel("Step (Agent A to Agent B)")
-    ax.set_ylabel("Mix Share (%)")
-    ax.set_title("Word Pieces Mixed Into Each Number List")
-    ax.legend(loc="lower right", frameon=False)
-    ax.grid(axis="y", alpha=0.25)
+    ax.set_xlabel("Step (Agent A to Agent B)", color="#bbcbbb", fontsize=9)
+    ax.set_ylabel("Mix Share (%)", color="#bbcbbb", fontsize=9)
+    ax.set_title("Word Pieces Mixed Into Each Number List", color="#dce1fb", fontsize=11, pad=10)
+    ax.tick_params(colors="#bbcbbb", length=0)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    legend = ax.legend(loc="lower right", frameon=False, labelcolor="#bbcbbb")
+    ax.grid(axis="y", color="#dce1fb", alpha=0.08)
+    ax.set_axisbelow(True)
 
     fig.tight_layout()
     return fig
@@ -410,16 +417,166 @@ def run_neuralese(
     )
 
 
+HEAD_HTML = """
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+"""
+
+CUSTOM_CSS = """
+:root, .dark {
+    --body-background-fill: #0c1324 !important;
+    --background-fill-primary: #151b2d !important;
+    --background-fill-secondary: #0c1324 !important;
+    --block-background-fill: #151b2d !important;
+    --block-border-width: 0px !important;
+    --block-shadow: none !important;
+    --block-radius: 14px !important;
+    --panel-background-fill: #151b2d !important;
+    --panel-border-width: 0px !important;
+    --input-background-fill: #2e3447 !important;
+    --input-background-fill-focus: #343b52 !important;
+    --input-border-width: 0px !important;
+    --input-shadow-focus: 0 0 0 2px rgba(69, 225, 128, 0.30) !important;
+    --body-text-color: #bbcbbb !important;
+    --body-text-color-subdued: #8f9f94 !important;
+    --block-label-text-color: #dce1fb !important;
+    --block-title-text-color: #dce1fb !important;
+    --color-accent: #45e180 !important;
+    --border-color-primary: rgba(187, 203, 187, 0.15) !important;
+    --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+
+body, .gradio-container {
+    background: #0c1324 !important;
+    color: #bbcbbb !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+
+.gradio-container {
+    max-width: 1120px !important;
+    padding: 36px 28px 64px !important;
+}
+
+.hero-block {
+    padding: 8px 48px 20px 12px !important;
+    background: transparent !important;
+}
+
+.hero-block h1 {
+    font-family: 'Space Grotesk', sans-serif !important;
+    font-size: 2.5rem !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.03em !important;
+    color: #dce1fb !important;
+    margin-bottom: 0.4rem !important;
+}
+
+.hero-block p {
+    color: #bbcbbb !important;
+    font-size: 1.02rem !important;
+    max-width: 640px !important;
+}
+
+.surface-panel {
+    background: #151b2d !important;
+    border-radius: 16px !important;
+    padding: 24px !important;
+    border: none !important;
+}
+
+.luminous-tray, .luminous-tray textarea {
+    background: #23293c !important;
+    border: none !important;
+    border-radius: 14px !important;
+    color: #dce1fb !important;
+    box-shadow: inset 0 1px 0 rgba(69, 225, 128, 0.25), inset 0 20px 36px -20px rgba(69, 225, 128, 0.14) !important;
+}
+
+button.primary {
+    background: linear-gradient(135deg, #45e180, #00bf63) !important;
+    color: #052110 !important;
+    font-family: 'Space Grotesk', sans-serif !important;
+    font-weight: 600 !important;
+    border: none !important;
+    border-radius: 0.75rem !important;
+    box-shadow: 0 20px 40px rgba(0, 191, 99, 0.14) !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+button.primary:hover {
+    transform: translateY(-1px) !important;
+    box-shadow: 0 24px 44px rgba(0, 191, 99, 0.22) !important;
+}
+
+button.secondary {
+    background: transparent !important;
+    border: 1px solid rgba(187, 203, 187, 0.20) !important;
+    color: #45e180 !important;
+    border-radius: 0.75rem !important;
+}
+
+textarea, input[type="text"] {
+    background: #2e3447 !important;
+    color: #dce1fb !important;
+    border: none !important;
+    border-radius: 10px !important;
+}
+
+textarea:focus, input[type="text"]:focus {
+    background: #343b52 !important;
+    box-shadow: 0 0 0 2px rgba(69, 225, 128, 0.30) !important;
+    outline: none !important;
+}
+
+.accordion {
+    background: #151b2d !important;
+    border: 1px solid rgba(187, 203, 187, 0.12) !important;
+    border-radius: 12px !important;
+}
+
+table, .table-wrap {
+    background: #151b2d !important;
+    border: none !important;
+    border-radius: 14px !important;
+}
+
+table tr {
+    border: none !important;
+}
+
+table tr:nth-child(even) {
+    background: #0f1628 !important;
+}
+
+table th {
+    font-family: 'Space Grotesk', sans-serif !important;
+    color: #dce1fb !important;
+    background: #23293c !important;
+    border: none !important;
+}
+
+table td {
+    color: #bbcbbb !important;
+    border: none !important;
+}
+
+footer {
+    opacity: 0.45 !important;
+}
+"""
+
 with gr.Blocks(title="Neuralese Demo") as demo:
     gr.Markdown(
         """
         # Neuralese Demo
         Agent A sends a message to Agent B using raw lists of numbers instead of words. No text is sent between them.
-        """
+        """,
+        elem_classes=["hero-block"],
     )
 
     with gr.Row():
-        with gr.Column(scale=1):
+        with gr.Column(scale=1, elem_classes=["surface-panel"]):
             msg_in = gr.Textbox(
                 label="Message for Agent A to send",
                 value="ARTIFICIAL INTELLIGENCE RESEARCH",
@@ -480,11 +637,12 @@ with gr.Blocks(title="Neuralese Demo") as demo:
                     label="Number of steps (0 = auto)",
                 )
 
-        with gr.Column(scale=1):
+        with gr.Column(scale=1, elem_classes=["surface-panel"]):
             decoded_out = gr.Textbox(
                 label="Agent B output",
                 lines=3,
                 interactive=False,
+                elem_classes=["luminous-tray"],
             )
             wire_out = gr.Textbox(
                 label="What actually passed between Agent A and Agent B",
@@ -496,7 +654,7 @@ with gr.Blocks(title="Neuralese Demo") as demo:
                 interactive=False,
             )
 
-    packet_plot = gr.Plot(label="What was mixed into each step")
+    packet_plot = gr.Plot(label="What was mixed into each step", elem_classes=["surface-panel"])
     packets_table = gr.Dataframe(
         headers=["Step", "Words mixed together"],
         interactive=False,
@@ -510,4 +668,4 @@ with gr.Blocks(title="Neuralese Demo") as demo:
 
 
 if __name__ == "__main__":
-    demo.launch()
+    demo.launch(css=CUSTOM_CSS, head=HEAD_HTML)
